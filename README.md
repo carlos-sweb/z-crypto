@@ -19,6 +19,18 @@ Full feature research (with `std.crypto` coverage annotated, and a
 deliberate exclusion list for MD5/SHA-1/DES/3DES/RC4/ECB) lives in
 [`plan.md`](./plan.md).
 
+## API documentation
+
+Generate the static HTML API reference with:
+
+```sh
+zig build docs
+```
+
+The generated site is written to `zig-out/docs/index.html`.
+The published reference is available at
+[carlos-sweb.github.io/z-crypto](https://carlos-sweb.github.io/z-crypto/).
+
 ## Dependency
 
 ```zig
@@ -65,7 +77,7 @@ pub fn main(init: std.process.Init) !void {
     // TOTP (RFC 6238) -- 2FA compatible with Google Authenticator/Authy
     const secret = try zcrypto.base32.decodeAlloc(allocator, "JBSWY3DPEHPK3PXP");
     var code_buf: [6]u8 = undefined;
-    const code = zcrypto.totp.totpNow(secret, io, 30, 6, &code_buf);
+    const code = try zcrypto.totp.totpNow(secret, io, 30, 6, &code_buf);
 
     // Compact JWS (HS256) -- header/payload are caller-serialized JSON
     const token_jws = try zcrypto.jws.sign(allocator, "{\"alg\":\"HS256\"}", "{\"sub\":\"1\"}", "jwt-key");
@@ -78,8 +90,8 @@ pub fn main(init: std.process.Init) !void {
 
 ### `random`
 - `randomBytesAlloc(allocator, io, n) ![]u8`
-- `randomInt(io, T, min, max) T` — unbiased, via `std.Random.intRangeAtMost`
-- `randomString(allocator, io, len, alphabet: ?[]const u8) ![]u8` — default alphabet is alphanumeric
+- `randomInt(io, T, min, max) !T` — unbiased, via `std.Random.intRangeAtMost`; rejects inverted ranges
+- `randomString(allocator, io, len, alphabet: ?[]const u8) ![]u8` — default alphabet is alphanumeric; rejects an empty alphabet
 - `csprng(source: *const std.Random.IoSource) std.Random` — for callers
   who need a `std.Random` to pass around; **`source` must outlive every
   use of the returned value** (`std.Random.IoSource.interface()` returns
@@ -90,7 +102,8 @@ pub fn main(init: std.process.Init) !void {
 ### `hash`
 - `sha256(data) [32]u8`, `sha512(data) [64]u8`, `blake3(data) [32]u8`
 - `Algorithm` enum (`.sha256`/`.sha512`/`.blake3`) + `digestLength(alg)`
-  + `hash(alg, data, out: []u8)` for runtime dispatch
+  + `hash(alg, data, out: []u8) !void` for runtime dispatch; rejects an
+  incorrectly sized output buffer
 
 ### `hmac`
 - `hmacSha256(key, data) [32]u8`, `hmacSha512(key, data) [64]u8`
@@ -113,13 +126,13 @@ pub fn main(init: std.process.Init) !void {
   and lowercase input (how TOTP secrets are usually shown)
 
 ### `totp`
-- `hotp(secret, counter, digits, buf) []const u8` — RFC 4226, zero-padded
+- `hotp(secret, counter, digits, buf) ![]const u8` — RFC 4226, zero-padded
   into a caller buffer (a bare integer would silently drop leading zeros)
-- `totp(secret, unix_time, step_seconds, digits, buf) []const u8` — RFC 6238
-- `totpNow(secret, io, step_seconds, digits, buf) []const u8` — reads the
+- `totp(secret, unix_time, step_seconds, digits, buf) ![]const u8` — RFC 6238
+- `totpNow(secret, io, step_seconds, digits, buf) ![]const u8` — reads the
   real clock via `std.Io.Clock.real`
-- `verifyTotp(secret, code, unix_time, step_seconds, digits, window) bool`
-  — `window` steps of clock-drift tolerance either side
+- `verifyTotp(secret, code, unix_time, step_seconds, digits, window) !bool`
+  — `window` steps of clock-drift tolerance either side (up to 10)
 
 HMAC-SHA1, not the excluded raw-SHA1 hash — see `hmac.zig`'s doc comment
 and `plan.md`'s exclusion list for why that's not a contradiction.

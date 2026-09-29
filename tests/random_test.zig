@@ -21,9 +21,13 @@ test "randomBytesAlloc returns the requested length and isn't all-zero" {
 
 test "randomInt never leaves [min, max]" {
     for (0..200) |_| {
-        const n = random.randomInt(testing.io, i32, -10, 10);
+        const n = try random.randomInt(testing.io, i32, -10, 10);
         try testing.expect(n >= -10 and n <= 10);
     }
+}
+
+test "randomInt rejects an inverted range" {
+    try testing.expectError(error.InvalidRange, random.randomInt(testing.io, i32, 10, -10));
 }
 
 test "randomString only contains characters from the given alphabet" {
@@ -44,6 +48,10 @@ test "randomString defaults to an alphanumeric alphabet" {
     for (s) |c| {
         try testing.expect(std.ascii.isAlphanumeric(c));
     }
+}
+
+test "randomString rejects an empty alphabet" {
+    try testing.expectError(error.EmptyAlphabet, random.randomString(testing.allocator, testing.io, 1, ""));
 }
 
 test "csprng(source) works when source is kept alive by the caller" {

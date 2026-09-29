@@ -15,6 +15,7 @@ pub const DecryptError = error{
     AuthenticationFailed,
     InvalidBlob,
 };
+pub const EncryptError = Allocator.Error || error{Overflow};
 
 /// Encrypts `plaintext`, authenticating `aad` alongside it. The nonce is
 /// drawn fresh from `io`'s CSPRNG on every call.
@@ -24,8 +25,10 @@ pub fn encrypt(
     key: [key_length]u8,
     plaintext: []const u8,
     aad: []const u8,
-) Allocator.Error![]u8 {
-    const blob = try allocator.alloc(u8, nonce_length + plaintext.len + tag_length);
+) EncryptError![]u8 {
+    const with_nonce = try std.math.add(usize, nonce_length, plaintext.len);
+    const blob_len = try std.math.add(usize, with_nonce, tag_length);
+    const blob = try allocator.alloc(u8, blob_len);
     errdefer allocator.free(blob);
 
     const nonce = blob[0..nonce_length];

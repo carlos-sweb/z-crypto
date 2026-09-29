@@ -6,6 +6,9 @@ const Allocator = std.mem.Allocator;
 
 const default_alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
+pub const RandomIntError = error{InvalidRange};
+pub const RandomStringError = Allocator.Error || error{EmptyAlphabet};
+
 /// A `std.Random` backed by the host's real CSPRNG, built from a
 /// caller-owned `source`. `std.Random.IoSource.interface()` returns a
 /// `std.Random` that holds a pointer back into `source` -- `source`
@@ -30,16 +33,17 @@ pub fn randomBytesAlloc(allocator: Allocator, io: std.Io, n: usize) ![]u8 {
 /// Unbiased random integer in `[min, max]`. `std.Random.intRangeAtMost`
 /// already avoids modulo bias -- this is a thin pass-through so callers
 /// don't need to build a `std.Random` themselves for one integer.
-pub fn randomInt(io: std.Io, comptime T: type, min: T, max: T) T {
+pub fn randomInt(io: std.Io, comptime T: type, min: T, max: T) RandomIntError!T {
+    if (min > max) return error.InvalidRange;
     const source: std.Random.IoSource = .{ .io = io };
     return source.interface().intRangeAtMost(T, min, max);
 }
 
 /// Allocates a random string of `len` characters drawn from `alphabet`
 /// (default: alphanumeric) -- for tokens, API keys, short codes.
-pub fn randomString(allocator: Allocator, io: std.Io, len: usize, alphabet: ?[]const u8) ![]u8 {
+pub fn randomString(allocator: Allocator, io: std.Io, len: usize, alphabet: ?[]const u8) RandomStringError![]u8 {
     const chars = alphabet orelse default_alphabet;
-    std.debug.assert(chars.len > 0);
+    if (chars.len == 0) return error.EmptyAlphabet;
 
     const source: std.Random.IoSource = .{ .io = io };
     const random = source.interface();

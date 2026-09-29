@@ -5,14 +5,22 @@ const Allocator = std.mem.Allocator;
 
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-pub const DecodeError = error{InvalidCharacter};
+pub const EncodeError = Allocator.Error || error{Overflow};
+pub const DecodeError = Allocator.Error || error{
+    InvalidCharacter,
+    InvalidPadding,
+    InvalidLength,
+    InvalidTrailingBits,
+    Overflow,
+};
 
 /// Encodes `data`, padding the output to a multiple of 8 characters with
 /// `=` (the RFC 4648 standard form).
-pub fn encodeAlloc(allocator: Allocator, data: []const u8) ![]u8 {
-    if (data.len == 0) return allocator.alloc(u8, 0);
-
-    const out_len = ((data.len + 4) / 5) * 8;
+pub fn encodeAlloc(allocator: Allocator, data: []const u8) EncodeError![]u8 {
+    const groups = data.len / 5;
+    const full_groups_len = try std.math.mul(usize, groups, 8);
+    const tail_len: usize = if (data.len % 5 == 0) 0 else 8;
+    const out_len = try std.math.add(usize, full_groups_len, tail_len);
     const out = try allocator.alloc(u8, out_len);
     errdefer allocator.free(out);
     @memset(out, '=');
@@ -49,18 +57,45 @@ fn decodeChar(c: u8) DecodeError!u5 {
 
 /// Decodes `encoded`, tolerant of missing `=` padding (real-world
 /// secrets are usually shown unpadded) and of lowercase input.
-pub fn decodeAlloc(allocator: Allocator, encoded: []const u8) ![]u8 {
-    const trimmed = std.mem.trimEnd(u8, encoded, "=");
-    if (trimmed.len == 0) return allocator.alloc(u8, 0);
+pub fn decodeAlloc(allocator: Allocator, encoded: []const u8) DecodeError![]u8 {
+    const padding_start = std.mem.indexOfScalar(u8, encoded, '=');
+    const data_len = padding_start orelse encoded.len;
+    const padding_len = encoded.len - data_len;
 
-    const out_len = (trimmed.len * 5) / 8;
+    if (padding_len > 0) {
+        if (encoded.len % 8 != 0) return error.InvalidPadding;
+        for (encoded[data_len..]) |c| if (c != '=') return error.InvalidPadding;
+    }
+
+    const remainder = data_len % 8;
+    const expected_padding: usize = switch (remainder) {
+        0 => 0,
+        2 => 6,
+        4 => 4,
+        5 => 3,
+        7 => 1,
+        else => return error.InvalidLength,
+    };
+    if (padding_len > 0 and padding_len != expected_padding) return error.InvalidPadding;
+
+    const groups = data_len / 8;
+    const full_groups_len = try std.math.mul(usize, groups, 5);
+    const tail_len: usize = switch (remainder) {
+        0 => 0,
+        2 => 1,
+        4 => 2,
+        5 => 3,
+        7 => 4,
+        else => unreachable,
+    };
+    const out_len = try std.math.add(usize, full_groups_len, tail_len);
     const out = try allocator.alloc(u8, out_len);
     errdefer allocator.free(out);
 
     var bit_buf: u64 = 0;
     var bits: u6 = 0;
     var out_idx: usize = 0;
-    for (trimmed) |c| {
+    for (encoded[0..data_len]) |c| {
         const val = try decodeChar(c);
         bit_buf = (bit_buf << 5) | val;
         bits += 5;
@@ -70,5 +105,6 @@ pub fn decodeAlloc(allocator: Allocator, encoded: []const u8) ![]u8 {
             out_idx += 1;
         }
     }
+    if (bits > 0 and (bit_buf & ((@as(u64, 1) << bits) - 1)) != 0) return error.InvalidTrailingBits;
     return out;
 }

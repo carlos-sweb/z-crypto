@@ -44,6 +44,14 @@ test "decodeAlloc rejects an invalid character" {
     try testing.expectError(error.InvalidCharacter, base32.decodeAlloc(testing.allocator, "MZXW6Y!B"));
 }
 
+test "decodeAlloc rejects invalid RFC 4648 lengths and padding" {
+    try testing.expectError(error.InvalidLength, base32.decodeAlloc(testing.allocator, "A"));
+    try testing.expectError(error.InvalidLength, base32.decodeAlloc(testing.allocator, "ABC"));
+    try testing.expectError(error.InvalidPadding, base32.decodeAlloc(testing.allocator, "MY="));
+    try testing.expectError(error.InvalidPadding, base32.decodeAlloc(testing.allocator, "M=Y====="));
+    try testing.expectError(error.InvalidTrailingBits, base32.decodeAlloc(testing.allocator, "MZ"));
+}
+
 test "round-trip over arbitrary bytes" {
     var data: [37]u8 = undefined;
     for (&data, 0..) |*b, i| b.* = @truncate(i * 7 + 3);

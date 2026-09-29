@@ -29,16 +29,21 @@ test "generic hash() dispatch matches the typed functions" {
     const data = "the quick brown fox";
 
     var out256: [32]u8 = undefined;
-    hash.hash(.sha256, data, &out256);
+    try hash.hash(.sha256, data, &out256);
     try testing.expectEqualSlices(u8, &hash.sha256(data), &out256);
 
     var out512: [64]u8 = undefined;
-    hash.hash(.sha512, data, &out512);
+    try hash.hash(.sha512, data, &out512);
     try testing.expectEqualSlices(u8, &hash.sha512(data), &out512);
 
     var outb3: [32]u8 = undefined;
-    hash.hash(.blake3, data, &outb3);
+    try hash.hash(.blake3, data, &outb3);
     try testing.expectEqualSlices(u8, &hash.blake3(data), &outb3);
+}
+
+test "generic hash rejects an output buffer with the wrong length" {
+    var out: [31]u8 = undefined;
+    try testing.expectError(error.InvalidOutputLength, hash.hash(.sha256, "abc", &out));
 }
 
 test "digestLength matches each algorithm's real output size" {

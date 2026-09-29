@@ -9,7 +9,7 @@ const Allocator = std.mem.Allocator;
 const hmac = @import("hmac.zig");
 const b64 = std.base64.url_safe_no_pad;
 
-pub const SignError = Allocator.Error;
+pub const SignError = Allocator.Error || error{Overflow};
 pub const VerifyError = error{ MalformedToken, InvalidSignature, OutOfMemory };
 
 pub const Verified = struct {
@@ -24,13 +24,14 @@ pub const Verified = struct {
 
 /// Returns an allocator-owned compact JWS string.
 pub fn sign(allocator: Allocator, header_json: []const u8, payload_json: []const u8, key: []const u8) SignError![]u8 {
-    const header_b64_len = b64.Encoder.calcSize(header_json.len);
-    const payload_b64_len = b64.Encoder.calcSize(payload_json.len);
+    const header_b64_len = try encodedLen(header_json.len);
+    const payload_b64_len = try encodedLen(payload_json.len);
     const sig_b64_len = comptime b64.Encoder.calcSize(32);
 
     // header_b64 + "." + payload_b64 + "." + sig_b64
-    const signing_input_len = header_b64_len + 1 + payload_b64_len;
-    const total_len = signing_input_len + 1 + sig_b64_len;
+    const header_with_separator = try std.math.add(usize, header_b64_len, 1);
+    const signing_input_len = try std.math.add(usize, header_with_separator, payload_b64_len);
+    const total_len = try std.math.add(usize, signing_input_len, 1 + sig_b64_len);
 
     const out = try allocator.alloc(u8, total_len);
     errdefer allocator.free(out);
@@ -88,4 +89,15 @@ fn decodeAlloc(allocator: Allocator, encoded: []const u8) ![]u8 {
     errdefer allocator.free(out);
     try b64.Decoder.decode(out, encoded);
     return out;
+}
+
+fn encodedLen(source_len: usize) error{Overflow}!usize {
+    const full_groups_len = try std.math.mul(usize, source_len / 3, 4);
+    const tail_len: usize = switch (source_len % 3) {
+        0 => 0,
+        1 => 2,
+        2 => 3,
+        else => unreachable,
+    };
+    return std.math.add(usize, full_groups_len, tail_len);
 }

@@ -14,7 +14,7 @@ como inseguros (ver sección final) — no se ofrecen ni siquiera como opción
 - CUID2, NanoID, KSUID **[nuevo]** — opcionales, para URLs cortas
 
 ## 2. Aleatoriedad segura (CSPRNG)
-- `std.crypto.random` ya expone el CSPRNG del SO **[std]**
+- `std.Io` expone el CSPRNG del SO en Zig 0.16 **[std]**
 - Fachada propia: `randomBytes(n)`, `randomInt(T, min, max)` sin sesgo de
   módulo, `randomString`/token alfanumérico para API keys y OTP **[nuevo,
   wrapper fino]**

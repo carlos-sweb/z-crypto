@@ -22,6 +22,7 @@ pub fn blake3(data: []const u8) [32]u8 {
 }
 
 pub const Algorithm = enum { sha256, sha512, blake3 };
+pub const HashError = error{InvalidOutputLength};
 
 pub fn digestLength(alg: Algorithm) usize {
     return switch (alg) {
@@ -32,8 +33,8 @@ pub fn digestLength(alg: Algorithm) usize {
 }
 
 /// Runtime-dispatched hash. `out.len` must equal `digestLength(alg)`.
-pub fn hash(alg: Algorithm, data: []const u8, out: []u8) void {
-    std.debug.assert(out.len == digestLength(alg));
+pub fn hash(alg: Algorithm, data: []const u8, out: []u8) HashError!void {
+    if (out.len != digestLength(alg)) return error.InvalidOutputLength;
     switch (alg) {
         .sha256 => std.crypto.hash.sha2.Sha256.hash(data, out[0..32], .{}),
         .sha512 => std.crypto.hash.sha2.Sha512.hash(data, out[0..64], .{}),
