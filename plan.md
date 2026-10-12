@@ -1,7 +1,8 @@
 # z-crypto — listado de características investigadas
 
-Investigación hecha contra `std.crypto` de Zig 0.16 (instalado en
-`~/.local/share/mise/installs/zig/0.16.0/lib/std/crypto`). Se marca **[std]**
+Investigación original hecha contra Zig 0.16; los wrappers y sus tests
+fueron verificados con `std.crypto` de Zig 0.17.0 (instalado en
+`~/.local/share/mise/installs/zig/0.17.0/lib/std/crypto`). Se marca **[std]**
 lo que la stdlib ya resuelve (envolver, no reinventar) y **[nuevo]** lo que
 hay que construir. Se excluyen deliberadamente los algoritmos ya probados
 como inseguros (ver sección final) — no se ofrecen ni siquiera como opción
@@ -14,7 +15,7 @@ como inseguros (ver sección final) — no se ofrecen ni siquiera como opción
 - CUID2, NanoID, KSUID **[nuevo]** — opcionales, para URLs cortas
 
 ## 2. Aleatoriedad segura (CSPRNG)
-- `std.Io` expone el CSPRNG del SO en Zig 0.16 **[std]**
+- `std.Io` expone el CSPRNG del SO en Zig 0.17 **[std]**
 - Fachada propia: `randomBytes(n)`, `randomInt(T, min, max)` sin sesgo de
   módulo, `randomString`/token alfanumérico para API keys y OTP **[nuevo,
   wrapper fino]**
@@ -38,7 +39,7 @@ como inseguros (ver sección final) — no se ofrecen ni siquiera como opción
 ## 5. Asimétrica y firmas
 - Ed25519, X25519, Ristretto255 **[std]**
 - ECDSA sobre P-256/P-384/secp256k1 **[std]**
-- ML-KEM (Kyber) y ML-DSA (Dilithium) — post-cuántica, ya en std 0.16 **[std]**
+- ML-KEM (Kyber) y ML-DSA (Dilithium) — post-cuántica, ya en std 0.17 **[std]**
 - RSA — std NO lo trae; solo si hace falta interoperar con sistemas legados
   que lo exigen **[nuevo, evaluar si vale la pena]**
 - Serialización de claves (PEM/DER/PKCS#8/JWK) **[nuevo]**

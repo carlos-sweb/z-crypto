@@ -10,7 +10,7 @@ fn hexToBytes(comptime hex: []const u8) [hex.len / 2]u8 {
 }
 
 // RFC 4231 test case 1: key = 20 bytes of 0x0b, data = "Hi There".
-const rfc_key = [_]u8{0x0b} ** 20;
+const rfc_key: [20]u8 = @splat(0x0b);
 const rfc_data = "Hi There";
 
 test "hmacSha256 matches RFC 4231 test case 1" {

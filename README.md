@@ -4,12 +4,27 @@ Thin, ergonomic wrappers over `std.crypto` — CSPRNG, hashing, HMAC,
 authenticated encryption, Argon2id password hashing, base32, TOTP/HOTP,
 and compact JWS (HS256). Pure Zig, zero dependencies beyond `std`.
 
+## Requirements and validation
+
+Requires **Zig 0.17.0**. The package minimum version, `mise.toml`, and
+GitHub Pages workflow use this version.
+
+```sh
+zig build test
+zig build test -Doptimize=ReleaseSafe
+zig build docs
+```
+
+The migration from Zig 0.16 replaces repeated array initializers using
+`**` with explicitly typed arrays initialized by `@splat(value)`, as
+described in the [Zig 0.17 release notes](https://ziglang.org/download/0.17.0/release-notes.html#Array-Multiplication-Syntax-Removed).
+
 ## Why a wrapper at all
 
-`std.crypto` in Zig 0.16 is already comprehensive (it even ships
+`std.crypto` in Zig 0.17 is already comprehensive (it even ships
 post-quantum ML-KEM/ML-DSA), but it's a toolbox, not an API: every
 primitive lives in its own namespace with its own type-level shape, and
-Zig 0.16 routes real randomness/time through `std.Io` rather than a
+Zig 0.17 routes real randomness/time through `std.Io` rather than a
 global (`std.crypto.random`/`std.time.milliTimestamp` don't exist
 anymore). `z-crypto` picks one good default per common task and gives it
 a short, consistent name, so callers don't have to rediscover

@@ -25,7 +25,15 @@ jobs:
       - name: Install Zig
         uses: xyzzylabs/setup-zig@v1
         with:
-          version: 0.16.0
+          version: 0.17.0
+
+      - name: Check Zig formatting
+        run: zig fmt --check build.zig build.zig.zon src tests
+
+      - name: Run tests
+        run: |
+          zig build test --summary all
+          zig build test -Doptimize=ReleaseSafe --summary all
 
       - name: Generate static API documentation
         run: zig build docs

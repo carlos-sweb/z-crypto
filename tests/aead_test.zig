@@ -3,8 +3,8 @@ const testing = std.testing;
 const zcrypto = @import("zcrypto");
 const aead = zcrypto.aead;
 
-const key: [aead.key_length]u8 = [_]u8{0x42} ** aead.key_length;
-const other_key: [aead.key_length]u8 = [_]u8{0x24} ** aead.key_length;
+const key: [aead.key_length]u8 = @splat(0x42);
+const other_key: [aead.key_length]u8 = @splat(0x24);
 
 test "round-trip: decrypt(encrypt(m)) == m" {
     const plaintext = "attack at dawn";
@@ -42,7 +42,7 @@ test "decrypt fails when the ciphertext is tampered with" {
 }
 
 test "decrypt rejects a blob too short to hold a nonce and tag" {
-    const too_short = [_]u8{0} ** (aead.nonce_length + aead.tag_length - 1);
+    const too_short: [aead.nonce_length + aead.tag_length - 1]u8 = @splat(0);
     try testing.expectError(error.InvalidBlob, aead.decrypt(testing.allocator, key, &too_short, ""));
 }
 

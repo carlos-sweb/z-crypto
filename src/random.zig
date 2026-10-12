@@ -1,4 +1,4 @@
-//! CSPRNG helpers. Zig 0.16 has no `std.crypto.random` global -- real
+//! CSPRNG helpers. Zig 0.17 has no `std.crypto.random` global -- real
 //! randomness only comes from an `std.Io` instance, via
 //! `std.Random.IoSource`.
 const std = @import("std");

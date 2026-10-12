@@ -52,7 +52,7 @@ pub fn totp(secret: []const u8, unix_time: i64, step_seconds: u64, digits: u8, b
 
 /// Same as `totp`, reading the current time from `io` instead of a
 /// caller-supplied timestamp -- same `std.Io.Clock.real` pattern
-/// `z-uuid`'s `v7` uses (Zig 0.16 has no `std.time.milliTimestamp`
+/// `z-uuid`'s `v7` uses (Zig 0.17 has no `std.time.milliTimestamp`
 /// global).
 pub fn totpNow(secret: []const u8, io: std.Io, step_seconds: u64, digits: u8, buf: []u8) Error![]const u8 {
     const ts = std.Io.Clock.real.now(io);
