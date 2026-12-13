@@ -1,6 +1,6 @@
 .{
     .name = .zcrypto,
-    .version = "0.1.1",
+    .version = "0.2.0",
     .minimum_zig_version = "0.17.0",
     .fingerprint = 0xc9ed93d85965203,
     .description = "Thin, ergonomic wrappers over std.crypto -- CSPRNG, hashing, HMAC, AEAD, Argon2id password hashing",
