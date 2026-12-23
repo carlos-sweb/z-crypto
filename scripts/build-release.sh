@@ -32,7 +32,8 @@ WINDOWS_TARGETS=(
 rm -rf "$DIST_DIR"
 mkdir -p "$DIST_DIR"
 STAGE="${DIST_DIR}/stage"
-mkdir -p "${STAGE}/lib"
+mkdir -p "${STAGE}/include" "${STAGE}/lib"
+cp -a "include/zcrypto.h" "${STAGE}/include/"
 
 echo "=== Building libzcrypto ${TAG} (9 static + 3 Linux dynamic .so, ReleaseFast) ==="
 
@@ -67,7 +68,7 @@ for target in "${WINDOWS_TARGETS[@]}"; do
 done
 
 ARCHIVE="libzcrypto-${TAG}.tar.gz"
-tar -czf "${DIST_DIR}/${ARCHIVE}" -C "${STAGE}" lib
+tar -czf "${DIST_DIR}/${ARCHIVE}" -C "${STAGE}" include lib
 rm -rf "${STAGE}"
 
 (cd "${DIST_DIR}" && sha256sum "${ARCHIVE}" > SHA256SUMS.txt && cat SHA256SUMS.txt)

@@ -1,6 +1,9 @@
 //! `z-crypto`: thin, ergonomic wrappers over `std.crypto` -- CSPRNG,
 //! hashing, HMAC, AEAD, Argon2id password hashing, base32, TOTP/HOTP,
 //! and compact JWS (HS256).
+/// Library version string (kept in sync with `build.zig.zon`).
+pub const version = "0.3.0";
+
 pub const random = @import("random.zig");
 pub const hash = @import("hash.zig");
 pub const hmac = @import("hmac.zig");
